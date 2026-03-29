@@ -12,6 +12,7 @@ use super::schema::{ContractsQuery, ContractsResponse, ContractResponse};
 pub struct AppState {
     pub contract_repo: Arc<crate::modules::contracts::ContractRepository>,
     pub analytics_repo: Arc<crate::modules::analytics::AnalyticsRepository>,
+    pub demo_discovery: Arc<crate::modules::discovery::DemoDiscoveryService>,
 }
 
 /// GET /contracts - List contracts with filters

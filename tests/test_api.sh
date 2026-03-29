@@ -44,5 +44,24 @@ test_endpoint "Funding Trends" "/api/analytics/trends?days=30"
 test_endpoint "Recently Funded" "/api/analytics/recently-funded?min_balance=1"
 test_endpoint "Funding Sources" "/api/analytics/funding-sources?min_balance=10"
 
+echo ""
+echo "🔍 Testing Discovery Feature"
+echo "----------------------------"
+test_endpoint "Discovery Demo (2023, 50K-200K ETH)" "/api/discovery/demo?year=2023&min_balance=50000&max_balance=200000"
+test_endpoint "Discovery Stats" "/api/discovery/stats"
+
+# Test CSV export (just check HTTP status, don't print CSV)
+echo -n "Testing CSV Export... "
+csv_response=$(curl -s -w "\n%{http_code}" "$BASE_URL/api/discovery/export/csv?limit=10")
+csv_http_code=$(echo "$csv_response" | tail -n1)
+if [ "$csv_http_code" -eq 200 ]; then
+    echo -e "${GREEN}✓ PASS${NC} (HTTP $csv_http_code)"
+    echo "CSV preview (first 3 lines):"
+    echo "$csv_response" | sed '$d' | head -3
+else
+    echo -e "${RED}✗ FAIL${NC} (HTTP $csv_http_code)"
+fi
+echo ""
+
 echo "================================"
 echo "✨ Testing Complete!"

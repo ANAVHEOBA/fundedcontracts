@@ -98,11 +98,14 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     
     // Create shared application state
-    use fundedcontracts::modules::{contracts, analytics};
+    use fundedcontracts::modules::{contracts, analytics, discovery};
+    
+    let contract_repo_arc = Arc::new(contracts::ContractRepository::new(db_pool.clone()));
     
     let app_state = Arc::new(contracts::controller::AppState {
-        contract_repo: Arc::new(contracts::ContractRepository::new(db_pool.clone())),
-        analytics_repo: Arc::new(analytics::AnalyticsRepository::new(db_pool)),
+        contract_repo: contract_repo_arc.clone(),
+        analytics_repo: Arc::new(analytics::AnalyticsRepository::new(db_pool.clone())),
+        demo_discovery: Arc::new(discovery::DemoDiscoveryService::new(contract_repo_arc)),
     });
     
     // Create router by merging module routes
@@ -110,6 +113,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/health", get(health_check))
         .merge(contracts::routes::routes(app_state.clone()))
         .merge(analytics::routes::routes(app_state.clone()))
+        .merge(discovery::routes::routes(app_state.clone()))
         .with_state(app_state);
     
     // Start API server
