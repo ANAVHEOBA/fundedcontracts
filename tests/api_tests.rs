@@ -1,16 +1,20 @@
 use fundedcontracts::{
-    api::{create_router, AppState},
     config::Settings,
+    modules::{contracts, analytics},
 };
 use axum::{
     body::Body,
     http::{Request, StatusCode},
+    routing::get,
+    Router,
+    Json,
+    response::IntoResponse,
 };
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 use std::sync::Arc;
 
-async fn setup_test_app() -> axum::Router {
+async fn setup_test_app() -> Router {
     // Load test configuration
     let settings = Settings::from_env().expect("Failed to load settings");
     
@@ -27,11 +31,25 @@ async fn setup_test_app() -> axum::Router {
         .await
         .expect("Failed to run migrations");
     
-    // Create app state
-    let state = Arc::new(AppState::new(pool));
+    // Create shared application state
+    let app_state = Arc::new(contracts::controller::AppState {
+        contract_repo: Arc::new(contracts::ContractRepository::new(pool.clone())),
+        analytics_repo: Arc::new(analytics::AnalyticsRepository::new(pool)),
+    });
     
-    // Create router
-    create_router(state)
+    // Create router by merging module routes
+    Router::new()
+        .route("/health", get(health_check))
+        .merge(contracts::routes::routes(app_state.clone()))
+        .merge(analytics::routes::routes(app_state.clone()))
+        .with_state(app_state)
+}
+
+async fn health_check() -> impl IntoResponse {
+    Json(serde_json::json!({
+        "status": "healthy",
+        "service": "funded-contracts-api"
+    }))
 }
 
 #[tokio::test]

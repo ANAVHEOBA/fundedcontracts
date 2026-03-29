@@ -5,11 +5,9 @@ use axum::{
 use std::sync::Arc;
 
 use super::controller;
+use crate::modules::contracts::controller::AppState;
 
-pub fn routes<S>(state: Arc<S>) -> Router<Arc<S>>
-where
-    S: Clone + Send + Sync + 'static,
-{
+pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/analytics/top-funded", get(controller::get_top_funded))
         .route("/api/analytics/trends", get(controller::get_funding_trends))
